@@ -1,0 +1,15 @@
+# Secrets: only the blank template is committed
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+.DS_Store
+*.log
