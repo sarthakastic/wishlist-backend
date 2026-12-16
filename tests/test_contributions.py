@@ -340,9 +340,9 @@ def test_signed_success_webhook_marks_paid_and_fulfils_wish(client, open_contrib
 
 def test_webhook_rejects_bad_signature_and_dedupes(client, open_contribution, db):
     raw, headers = sign_webhook(payment_event(open_contribution["order_id"], 1000), secret=PG_SECRET)
-    _, payout_signed = sign_webhook(raw)  # signed with the Payouts secret, not the PG one
+    _, wrongly_signed = sign_webhook(raw, secret="some_other_secret")
 
-    assert client.post(WEBHOOK_URL, content=raw, headers=payout_signed).status_code == 401
+    assert client.post(WEBHOOK_URL, content=raw, headers=wrongly_signed).status_code == 401
     assert client.post(WEBHOOK_URL, content=raw, headers=headers).json() == {"status": "processed"}
     assert client.post(WEBHOOK_URL, content=raw, headers=headers).json() == {"status": "duplicate"}
     assert db.query(WebhookEvent).count() == 1

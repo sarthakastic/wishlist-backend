@@ -5,14 +5,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
 from app import models  # noqa: F401  (registers all tables on Base.metadata)
-from app.api.deps import close_payment_gateway, close_payout_provider
+from app.api.deps import close_payment_gateway
 from app.api.routes import (
-    admin_payouts,
     auth,
-    beneficiaries,
     contributions,
     items,
-    payouts,
     receiving_accounts,
     users,
     webhooks,
@@ -29,8 +26,7 @@ Base.metadata.create_all(bind=engine)
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     yield
-    # Close the payment providers' pooled HTTP connections
-    close_payout_provider()
+    # Close the payment gateway's pooled HTTP connections
     close_payment_gateway()
 
 
@@ -61,9 +57,6 @@ app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(workspaces.router)
 app.include_router(items.router)
-app.include_router(beneficiaries.router)
-app.include_router(payouts.router)
-app.include_router(admin_payouts.router)
 app.include_router(receiving_accounts.router)
 app.include_router(contributions.router)
 app.include_router(webhooks.router)

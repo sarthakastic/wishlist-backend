@@ -13,10 +13,6 @@ import psycopg
 
 # Dummy credentials win over .env (load_dotenv never overrides existing variables)
 os.environ["CASHFREE_ENV"] = "TEST"
-os.environ["CASHFREE_TEST_CLIENT_ID"] = "test_client_id"
-os.environ["CASHFREE_TEST_CLIENT_SECRET"] = "test_client_secret"
-os.environ["CASHFREE_PAYOUT_TEST_CLIENT_ID"] = "test_client_id"
-os.environ["CASHFREE_PAYOUT_TEST_CLIENT_SECRET"] = "test_client_secret"
 os.environ["CASHFREE_PAYMENT_GATEWAY_TEST_APP_ID"] = "test_pg_app_id"
 os.environ["CASHFREE_PAYMENT_GATEWAY_TEST_SECRET_KEY"] = "test_pg_secret"
 os.environ["BACKEND_PUBLIC_URL"] = ""
@@ -45,10 +41,9 @@ import respx  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import text  # noqa: E402
 
-from app.api.deps import get_payment_gateway, get_payout_provider  # noqa: E402
+from app.api.deps import get_payment_gateway  # noqa: E402
 from app.core.config import settings  # noqa: E402
 from app.core.rate_limit import (  # noqa: E402
-    beneficiary_write_limiter,
     contribution_create_limiter,
     receiving_account_write_limiter,
 )
@@ -56,16 +51,12 @@ from app.core.security import create_access_token  # noqa: E402
 from app.db.base import Base  # noqa: E402
 from app.db.session import SessionLocal, engine  # noqa: E402
 from app.integrations.cashfree import (  # noqa: E402
-    PG_BASE_URLS,
     CashfreeClient,
     CashfreePaymentGateway,
-    CashfreePayoutProvider,
 )
 from app.main import app  # noqa: E402
 from app.models import User  # noqa: E402
 
-CASHFREE_BASE = "https://sandbox.cashfree.com/payout"
-WEBHOOK_SECRET = "test_client_secret"
 PG_BASE = "https://sandbox.cashfree.com/pg"
 PG_SECRET = "test_pg_secret"
 ADMIN_EMAIL = "admin@wisho.test"
@@ -83,28 +74,9 @@ def clean_state():
     tables = ", ".join(f'"{t.name}"' for t in reversed(Base.metadata.sorted_tables))
     with engine.begin() as conn:
         conn.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
-    beneficiary_write_limiter.reset()
     receiving_account_write_limiter.reset()
     contribution_create_limiter.reset()
     app.dependency_overrides.clear()
-
-
-@pytest.fixture
-def cashfree():
-    """respx router standing in for the Cashfree sandbox."""
-    router = respx.MockRouter(base_url=CASHFREE_BASE, assert_all_called=False)
-    client = CashfreeClient(
-        environment="TEST",
-        client_id="test_client_id",
-        client_secret=WEBHOOK_SECRET,
-        api_version="2024-01-01",
-        timeout=5,
-        transport=httpx.MockTransport(router.handler)
-    )
-    provider = CashfreePayoutProvider(client)
-    app.dependency_overrides[get_payout_provider] = lambda: provider
-    yield router
-    provider.close()
 
 
 @pytest.fixture
@@ -117,8 +89,7 @@ def cashfree_pg():
         client_secret=PG_SECRET,
         api_version="2026-01-01",
         timeout=5,
-        transport=httpx.MockTransport(router.handler),
-        base_urls=PG_BASE_URLS
+        transport=httpx.MockTransport(router.handler)
     )
     gateway = CashfreePaymentGateway(client)
     app.dependency_overrides[get_payment_gateway] = lambda: gateway
@@ -153,49 +124,14 @@ def make_user(db):
 
 @pytest.fixture
 def admin(make_user, monkeypatch):
-    monkeypatch.setattr(settings, "PAYOUT_ADMIN_EMAILS", frozenset({ADMIN_EMAIL}))
+    monkeypatch.setattr(settings, "ADMIN_EMAILS", frozenset({ADMIN_EMAIL}))
     return make_user(ADMIN_EMAIL, "Admin User")
-
-
-def beneficiary_body(beneficiary_id: str, status: str = "VERIFIED", **extra) -> dict:
-    return {
-        "beneficiary_id": beneficiary_id,
-        "beneficiary_name": "Asha Rao",
-        "beneficiary_instrument_details": {
-            "bank_account_number": "026291800001191",
-            "bank_ifsc": "YESB0000262",
-        },
-        "beneficiary_contact_details": {"beneficiary_email": "asha@wisho.test"},
-        "beneficiary_status": status,
-        "added_on": "2026-11-26T10:00:00Z",
-        **extra,
-    }
-
-
-def transfer_body(transfer_id: str, status: str, status_code: str, **extra) -> dict:
-    return {
-        "transfer_id": transfer_id,
-        "cf_transfer_id": "CF123456",
-        "status": status,
-        "status_code": status_code,
-        "status_description": "test",
-        "beneficiary_details": {
-            "beneficiary_id": "x",
-            "beneficiary_instrument_details": {
-                "bank_account_number": "026291800001191",
-                "bank_ifsc": "YESB0000262",
-            },
-        },
-        "transfer_amount": 1000,
-        "transfer_mode": "BANK",
-        **extra,
-    }
 
 
 def sign_webhook(
     body: dict | bytes,
     timestamp: str = "1764150000",
-    secret: str = WEBHOOK_SECRET
+    secret: str = PG_SECRET
 ) -> tuple[bytes, dict]:
     raw = body if isinstance(body, bytes) else json.dumps(body).encode()
     digest = hmac.new(

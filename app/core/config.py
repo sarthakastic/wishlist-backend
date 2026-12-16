@@ -35,41 +35,18 @@ class Settings:
     # Set COOKIE_SECURE=true when served over HTTPS
     COOKIE_SECURE: bool = os.getenv("COOKIE_SECURE", "false").lower() == "true"
 
-    # Cashfree Payouts V2. CASHFREE_ENV (TEST or PROD) picks the base URL and credential pair.
-    # CASHFREE_PAYOUT_* names win; the original CASHFREE_* names still work
+    # TEST (sandbox) or PROD: picks the Cashfree base URL and key pair
     CASHFREE_ENV: str = os.getenv("CASHFREE_ENV", "TEST").upper()
-    CASHFREE_TEST_CLIENT_ID: str | None = (
-        os.getenv("CASHFREE_PAYOUT_TEST_CLIENT_ID") or os.getenv("CASHFREE_TEST_CLIENT_ID")
-    )
-    CASHFREE_TEST_CLIENT_SECRET: str | None = (
-        os.getenv("CASHFREE_PAYOUT_TEST_CLIENT_SECRET") or os.getenv("CASHFREE_TEST_CLIENT_SECRET")
-    )
-    CASHFREE_PROD_CLIENT_ID: str | None = (
-        os.getenv("CASHFREE_PAYOUT_PROD_CLIENT_ID") or os.getenv("CASHFREE_PROD_CLIENT_ID")
-    )
-    CASHFREE_PROD_CLIENT_SECRET: str | None = (
-        os.getenv("CASHFREE_PAYOUT_PROD_CLIENT_SECRET") or os.getenv("CASHFREE_PROD_CLIENT_SECRET")
-    )
-    CASHFREE_API_VERSION: str = os.getenv("CASHFREE_API_VERSION", "2024-01-01")
     CASHFREE_TIMEOUT_SECONDS: float = float(os.getenv("CASHFREE_TIMEOUT_SECONDS", "15"))
-    # Optional: sends x-cf-signature for servers whose IP is not whitelisted
-    CASHFREE_PUBLIC_KEY_PATH: str | None = os.getenv("CASHFREE_PUBLIC_KEY_PATH") or None
 
-    # Users (by email) allowed to create allocations and trigger payouts
-    PAYOUT_ADMIN_EMAILS: frozenset[str] = frozenset(
+    # Users (by email) allowed to run admin actions, e.g. reconciling contributions
+    ADMIN_EMAILS: frozenset[str] = frozenset(
         email.strip().lower()
-        for email in os.getenv("PAYOUT_ADMIN_EMAILS", "").split(",")
+        for email in os.getenv("ADMIN_EMAILS", "").split(",")
         if email.strip()
     )
-    # Default platform commission for weight-based allocations
-    PLATFORM_COMMISSION_PERCENT: Decimal = Decimal(
-        os.getenv("PLATFORM_COMMISSION_PERCENT", "10")
-    )
-    # Safety ceiling for a single payout
-    PAYOUT_MAX_AMOUNT: Decimal = Decimal(os.getenv("PAYOUT_MAX_AMOUNT", "100000"))
 
-    # Cashfree Payment Gateway + Easy Split (contributions). Separate keys from Payouts;
-    # CASHFREE_ENV picks the pair here too
+    # Cashfree Payment Gateway + Easy Split (contributions)
     CASHFREE_PG_TEST_APP_ID: str | None = os.getenv("CASHFREE_PAYMENT_GATEWAY_TEST_APP_ID")
     CASHFREE_PG_TEST_SECRET_KEY: str | None = os.getenv("CASHFREE_PAYMENT_GATEWAY_TEST_SECRET_KEY")
     CASHFREE_PG_PROD_APP_ID: str | None = os.getenv("CASHFREE_PAYMENT_GATEWAY_PROD_APP_ID")

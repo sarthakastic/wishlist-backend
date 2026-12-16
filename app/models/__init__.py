@@ -2,14 +2,7 @@
 from app.models.user import User
 from app.models.workspace import Workspace, WorkspaceMember
 from app.models.item import Item
-from app.models.payout import (
-    PayoutBeneficiary,
-    PaymentAllocation,
-    PaymentAllocationLine,
-    PayoutTransaction,
-    PayoutStatusHistory,
-    WebhookEvent,
-)
+from app.models.webhook_event import WebhookEvent
 from app.models.contribution import ReceivingAccount, Contribution
 
 __all__ = [
@@ -17,11 +10,6 @@ __all__ = [
     "Workspace",
     "WorkspaceMember",
     "Item",
-    "PayoutBeneficiary",
-    "PaymentAllocation",
-    "PaymentAllocationLine",
-    "PayoutTransaction",
-    "PayoutStatusHistory",
     "WebhookEvent",
     "ReceivingAccount",
     "Contribution",

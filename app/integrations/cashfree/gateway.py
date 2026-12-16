@@ -15,20 +15,15 @@ from app.core.masking import redact
 from app.integrations.cashfree.client import CashfreeClient
 from app.integrations.payment_gateway import (
     OrderInput,
+    ProviderError,
     ProviderOrder,
     ProviderPayment,
     ProviderPaymentEvent,
     ProviderVendor,
     VendorInput,
 )
-from app.integrations.payout_provider import ProviderError
 
 logger = logging.getLogger(__name__)
-
-PG_BASE_URLS = {
-    "TEST": "https://sandbox.cashfree.com/pg",
-    "PROD": "https://api.cashfree.com/pg",
-}
 
 # Easy Split insists on a business_type even for individuals, from its own category list
 INDIVIDUAL_BUSINESS_TYPE = "Miscellaneous"

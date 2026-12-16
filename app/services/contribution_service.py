@@ -24,10 +24,10 @@ from app.core.constants import (
 from app.integrations.payment_gateway import (
     OrderInput,
     PaymentGateway,
+    ProviderError,
     ProviderOrder,
     ProviderPayment,
 )
-from app.integrations.payout_provider import ProviderError
 from app.models import Contribution, Item, User
 from app.schemas import ContributionCreate
 from app.services import receiving_account_service, workspace_service

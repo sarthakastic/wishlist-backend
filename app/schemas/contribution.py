@@ -2,14 +2,12 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.schemas.beneficiary import (
-    ACCOUNT_NUMBER_PATTERN,
-    IFSC_PATTERN,
-    NAME_PATTERN,
-    PHONE_PATTERN,
-    VPA_PATTERN,
-)
-
+# Limits follow Cashfree's rules
+NAME_PATTERN = r"^[A-Za-z][A-Za-z ]*$"
+ACCOUNT_NUMBER_PATTERN = r"^[0-9A-Za-z]{9,18}$"
+IFSC_PATTERN = r"^[A-Za-z]{4}0[A-Za-z0-9]{6}$"
+VPA_PATTERN = r"^[A-Za-z0-9._-]{2,}@[A-Za-z0-9.]{2,}$"
+PHONE_PATTERN = r"^[6-9][0-9]{9}$"
 PAN_PATTERN = r"^[A-Za-z]{5}[0-9]{4}[A-Za-z]$"
 
 

@@ -35,9 +35,6 @@ class RateLimiter:
             self._hits.clear()
 
 
-# Creating / replacing / removing payout accounts: 5 per user per 10 minutes
-beneficiary_write_limiter = RateLimiter(limit=5, window_seconds=600)
-
 # Setting up / replacing a receiving account: 5 per user per 10 minutes
 receiving_account_write_limiter = RateLimiter(limit=5, window_seconds=600)
 

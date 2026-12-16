@@ -1,24 +1,20 @@
-"""Low-level HTTP client for Cashfree (Payouts V2 and the Payment Gateway).
+"""Low-level HTTP client for Cashfree Payment Gateway.
 
 One pooled httpx.Client per process. Credentials are only ever placed in request
 headers; logs contain method, path, HTTP status, Cashfree error code and request id.
 """
-import base64
 import logging
-import time
 import uuid
 
 import httpx
-from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import padding
 
-from app.integrations.payout_provider import ProviderError
+from app.integrations.payment_gateway import ProviderError
 
 logger = logging.getLogger(__name__)
 
 BASE_URLS = {
-    "TEST": "https://sandbox.cashfree.com/payout",
-    "PROD": "https://api.cashfree.com/payout",
+    "TEST": "https://sandbox.cashfree.com/pg",
+    "PROD": "https://api.cashfree.com/pg",
 }
 
 # The request never left this machine, so it is safe to treat as "not sent"
@@ -34,23 +30,17 @@ class CashfreeClient:
         client_secret: str,
         api_version: str,
         timeout: float,
-        public_key_pem: bytes | None = None,
-        transport: httpx.BaseTransport | None = None,
-        base_urls: dict[str, str] = BASE_URLS
+        transport: httpx.BaseTransport | None = None
     ):
-        if environment not in base_urls:
+        if environment not in BASE_URLS:
             raise ValueError("CASHFREE_ENV must be TEST or PROD")
 
         self.environment = environment
         self._client_id = client_id
         self._client_secret = client_secret
         self._api_version = api_version
-        self._public_key = (
-            serialization.load_pem_public_key(public_key_pem)
-            if public_key_pem else None
-        )
         self._http = httpx.Client(
-            base_url=base_urls[environment],
+            base_url=BASE_URLS[environment],
             timeout=timeout,
             transport=transport
         )
@@ -58,20 +48,6 @@ class CashfreeClient:
     @property
     def client_secret(self) -> str:
         return self._client_secret
-
-    def _signature(self) -> str:
-        # Documented 2FA signature: RSA-encrypt "<client_id>.<unix_ts>" with the
-        # Payouts public key, base64-encoded
-        message = f"{self._client_id}.{int(time.time())}".encode()
-        encrypted = self._public_key.encrypt(
-            message,
-            padding.OAEP(
-                mgf=padding.MGF1(algorithm=hashes.SHA1()),
-                algorithm=hashes.SHA1(),
-                label=None
-            )
-        )
-        return base64.b64encode(encrypted).decode()
 
     def request(
         self,
@@ -89,8 +65,6 @@ class CashfreeClient:
             "x-request-id": request_id,
             "Accept": "application/json",
         }
-        if self._public_key is not None:
-            headers["x-cf-signature"] = self._signature()
 
         try:
             response = self._http.request(

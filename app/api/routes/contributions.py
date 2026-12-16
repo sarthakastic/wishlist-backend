@@ -5,7 +5,7 @@ from app.api.deps import (
     get_current_db_user,
     get_payment_gateway,
     limit_contribution_creates,
-    require_payout_admin,
+    require_admin,
 )
 from app.db.session import get_db
 from app.integrations.payment_gateway import PaymentGateway
@@ -94,7 +94,7 @@ def get_workspace_contributions(
 @router.post("/admin/contributions/reconcile")
 def reconcile_contributions(
     db: Session = Depends(get_db),
-    _admin: User = Depends(require_payout_admin),
+    _admin: User = Depends(require_admin),
     gateway: PaymentGateway = Depends(get_payment_gateway)
 ):
     return contribution_service.reconcile_open(db, gateway)

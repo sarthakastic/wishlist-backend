@@ -17,35 +17,9 @@ class ItemStatus:
     FINISHED = "finished"
 
 
-class BeneficiaryVerificationStatus:
-    PENDING = "pending"
-    VERIFIED = "verified"
-    FAILED = "failed"
-    REMOVED = "removed"
-
-
 class InstrumentType:
     BANK = "bank"
     UPI = "upi"
-
-
-# Internal payout states; provider statuses are mapped onto these
-class PayoutStatus:
-    INITIATED = "INITIATED"
-    PENDING = "PENDING"
-    SUCCESS = "SUCCESS"
-    FAILED = "FAILED"
-    REVERSED = "REVERSED"
-
-    IN_FLIGHT = (INITIATED, PENDING)
-    RETRYABLE = (FAILED, REVERSED)
-
-
-class AllocationLineStatus:
-    UNPAID = "unpaid"
-    IN_PROGRESS = "in_progress"
-    PAID = "paid"
-    FAILED = "failed"
 
 
 class WebhookProcessingStatus:

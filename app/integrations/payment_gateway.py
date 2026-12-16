@@ -77,6 +77,36 @@ class ProviderPaymentEvent:
     raw: dict = field(default_factory=dict)  # already redacted
 
 
+class ProviderError(Exception):
+    """A provider call failed.
+
+    outcome_unknown is True when the request may have been processed anyway
+    (timeouts after sending, 5xx). Callers must check status before retrying.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        http_status: int | None = None,
+        code: str | None = None,
+        outcome_unknown: bool = False
+    ):
+        super().__init__(message)
+        self.message = message
+        self.http_status = http_status
+        self.code = code
+        self.outcome_unknown = outcome_unknown
+
+    @property
+    def is_not_found(self) -> bool:
+        return self.http_status == 404
+
+
+class ProviderNotConfigured(Exception):
+    pass
+
+
 class PaymentGateway(Protocol):
     name: str
     # "sandbox" or "production", passed to the browser checkout SDK

@@ -7,23 +7,23 @@ from sqlalchemy.orm import Session
 from sqlalchemy.sql import func
 
 from app.core.constants import WebhookProcessingStatus
-from app.integrations.payment_gateway import PaymentGateway
-from app.integrations.payout_provider import PayoutProvider, ProviderError
-from app.models import Contribution, PayoutTransaction, WebhookEvent
-from app.services import contribution_service, payout_service
+from app.integrations.payment_gateway import PaymentGateway, ProviderError
+from app.models import Contribution, WebhookEvent
+from app.services import contribution_service
 
 logger = logging.getLogger(__name__)
 
 
-def handle_payout_webhook(
+def handle_payment_webhook(
     raw_body: bytes,
     headers: dict[str, str],
     db: Session,
-    provider: PayoutProvider
+    gateway: PaymentGateway
 ) -> dict:
+    """Payment Gateway webhooks (contributions): verify, dedupe, apply."""
     # Nothing in the payload is trusted until the signature checks out
-    if not provider.verify_webhook(raw_body, headers):
-        logger.warning("rejected %s webhook with invalid signature", provider.name)
+    if not gateway.verify_webhook(raw_body, headers):
+        logger.warning("rejected %s webhook with invalid signature", gateway.name)
         raise HTTPException(
             status_code=401,
             detail="Invalid webhook signature"
@@ -34,69 +34,13 @@ def handle_payout_webhook(
     if db.query(WebhookEvent.id).filter(WebhookEvent.dedupe_key == dedupe_key).first():
         return {"status": "duplicate"}
 
-    event = WebhookEvent(provider=provider.name, dedupe_key=dedupe_key)
-
-    try:
-        parsed = provider.parse_webhook(raw_body)
-    except ProviderError as error:
-        # Verified but unreadable: keep a record, and still answer 200 so the
-        # provider doesn't disable the webhook over one bad delivery
-        event.processing_status = WebhookProcessingStatus.FAILED
-        event.error = error.message
-        return _save(event, db)
-
-    event.event_type = parsed.event_type
-    event.payload = parsed.raw
-
-    if parsed.transfer is None:
-        if parsed.event_type == "LOW_BALANCE_ALERT":
-            logger.warning("payout provider reports a low balance")
-        event.processing_status = WebhookProcessingStatus.IGNORED
-        return _save(event, db)
-
-    event.provider_transfer_id = parsed.transfer.transfer_id
-    payout = db.query(PayoutTransaction).filter(
-        PayoutTransaction.provider_transfer_id == parsed.transfer.transfer_id
-    ).with_for_update().first()
-
-    if not payout:
-        event.processing_status = WebhookProcessingStatus.IGNORED
-        event.error = "Unknown transfer"
-        return _save(event, db)
-
-    applied = payout_service.apply_provider_transfer(
-        payout, parsed.transfer, "webhook", db
-    )
-    event.processing_status = WebhookProcessingStatus.PROCESSED
-    if not applied:
-        event.error = f"Stale update ignored; payout is already {payout.status}"
-
-    return _save(event, db)
-
-
-def handle_payment_webhook(
-    raw_body: bytes,
-    headers: dict[str, str],
-    db: Session,
-    gateway: PaymentGateway
-) -> dict:
-    """Payment Gateway webhooks (contributions). Same rules as payouts: verify, dedupe, apply."""
-    if not gateway.verify_webhook(raw_body, headers):
-        logger.warning("rejected %s webhook with invalid signature", gateway.name)
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid webhook signature"
-        )
-
-    dedupe_key = hashlib.sha256(raw_body).hexdigest()
-    if db.query(WebhookEvent.id).filter(WebhookEvent.dedupe_key == dedupe_key).first():
-        return {"status": "duplicate"}
-
     event = WebhookEvent(provider=gateway.name, dedupe_key=dedupe_key)
 
     try:
         parsed = gateway.parse_webhook(raw_body)
     except ProviderError as error:
+        # Verified but unreadable: keep a record, and still answer 200 so the
+        # provider doesn't disable the webhook over one bad delivery
         event.processing_status = WebhookProcessingStatus.FAILED
         event.error = error.message
         return _save(event, db)
