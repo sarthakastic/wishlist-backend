@@ -1,0 +1,23 @@
+# Vercel reads this file: the Python version, the dependencies and which app to run.
+# Keep `dependencies` identical to requirements.txt (tests/test_deploy_config.py checks).
+[project]
+name = "wisho-api"
+version = "0.1.0"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "fastapi==0.165.0",
+    "uvicorn==0.54.0",
+    "SQLAlchemy==2.1.9",
+    "psycopg[binary]==3.3.9",
+    "pydantic==2.14.4",
+    "email-validator==2.4.0",
+    "python-dotenv==1.2.4",
+    "python-jose==3.5.0",
+    "Authlib==1.9.10",
+    "httpx==0.28.1",
+    "itsdangerous==2.2.0",
+]
+
+[tool.vercel]
+# The FastAPI app lives in app/main.py; the root main.py is only a local shortcut
+entrypoint = "app.main:app"

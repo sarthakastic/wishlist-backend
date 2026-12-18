@@ -13,3 +13,6 @@ __pycache__/
 
 .DS_Store
 *.log
+
+# Vercel CLI project link
+.vercel/
