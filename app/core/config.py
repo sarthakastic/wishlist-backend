@@ -13,12 +13,21 @@ def _required(name: str) -> str:
     return value
 
 
+def _database_url() -> str:
+    """Hosts hand out postgres:// or postgresql:// URLs; SQLAlchemy needs the driver named."""
+    url = _required("DATABASE_URL")
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url.removeprefix(prefix)
+    return url
+
+
 class Settings:
-    DATABASE_URL: str = _required("DATABASE_URL")
+    DATABASE_URL: str = _database_url()
 
-    SECRET_KEY: str | None = os.getenv("SECRET_KEY")
-
-    JWT_SECRET_KEY: str | None = os.getenv("JWT_SECRET_KEY")
+    # Signing keys: the app refuses to start without them
+    SECRET_KEY: str = _required("SECRET_KEY")
+    JWT_SECRET_KEY: str = _required("JWT_SECRET_KEY")
     JWT_ALGORITHM: str = "HS256"
     # How long a sign-in lasts (JWT expiry and cookie lifetime); default 7 days
     ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "10080"))

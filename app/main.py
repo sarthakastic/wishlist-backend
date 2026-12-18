@@ -35,7 +35,8 @@ app = FastAPI(lifespan=lifespan)
 # Session middleware is required by Authlib
 app.add_middleware(
     SessionMiddleware,
-    secret_key=settings.SECRET_KEY
+    secret_key=settings.SECRET_KEY,
+    https_only=settings.COOKIE_SECURE
 )
 
 # Lets the browser frontend call the API with the auth cookie

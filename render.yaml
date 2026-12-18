@@ -1,0 +1,54 @@
+# Render Blueprint: the API and its Postgres database.
+# Values marked `sync: false` are asked for in the Render dashboard, never stored here.
+services:
+  - type: web
+    name: wisho-api
+    runtime: python
+    region: singapore
+    plan: 0.5c-512mb
+    branch: main
+    autoDeployTrigger: commit
+    buildCommand: pip install -r requirements.txt
+    # One process only: the rate limiter keeps its counts in memory
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
+    healthCheckPath: /
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: wisho-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: FRONTEND_URL
+        value: https://wisho.sarthakastic.in
+      - key: GOOGLE_REDIRECT_URI
+        value: https://wisho.sarthakastic.in/api/app/auth/google/callback
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: ADMIN_EMAILS
+        sync: false
+      # This service's own https://....onrender.com address, for Cashfree webhooks
+      - key: BACKEND_PUBLIC_URL
+        sync: false
+      # TEST = sandbox. For real money, add the two ..._PROD_... keys in the
+      # dashboard first, then change this to PROD
+      - key: CASHFREE_ENV
+        value: TEST
+      - key: CASHFREE_PAYMENT_GATEWAY_TEST_APP_ID
+        sync: false
+      - key: CASHFREE_PAYMENT_GATEWAY_TEST_SECRET_KEY
+        sync: false
+
+databases:
+  - name: wisho-db
+    region: singapore
+    plan: 0.1c-256mb
+    diskSizeGB: 1
+    # Reachable only from Render's private network
+    ipAllowList: []
