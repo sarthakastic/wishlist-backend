@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
@@ -5,14 +7,33 @@ from app.models import Item
 from app.schemas import ItemCreate, ItemUpdate
 
 
-def serialize_item(item: Item) -> dict:
+def reservation_active(item: Item) -> bool:
+    return bool(
+        item.reserved_by_id
+        and item.reserved_until
+        and item.reserved_until > datetime.now(timezone.utc)
+    )
+
+
+def serialize_reservation(item: Item, viewer_id: int | None) -> dict | None:
+    """Whether the wish is reserved, never by whom (keeps the gift a surprise)."""
+    if not reservation_active(item):
+        return None
+    return {
+        "by_you": viewer_id is not None and item.reserved_by_id == viewer_id,
+        "until": item.reserved_until
+    }
+
+
+def serialize_item(item: Item, viewer_id: int | None = None) -> dict:
     return {
         "id": item.id,
         "workspace_id": item.workspace_id,
         "name": item.name,
         "amount": item.amount,
         "url": item.url,
-        "status": item.status
+        "status": item.status,
+        "reservation": serialize_reservation(item, viewer_id)
     }
 
 

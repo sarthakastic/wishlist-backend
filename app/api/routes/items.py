@@ -6,7 +6,7 @@ from app.core.constants import WorkspaceRole
 from app.db.session import get_db
 from app.models import User
 from app.schemas import ItemCreate, ItemUpdate, ItemStatusValue
-from app.services import item_service, workspace_service
+from app.services import item_service, reservation_service, workspace_service
 
 router = APIRouter(prefix="/workspaces/{workspace_id}/items", tags=["items"])
 
@@ -32,7 +32,7 @@ def create_item(
 
     return {
         "message": "Item created successfully",
-        "item": item_service.serialize_item(item)
+        "item": item_service.serialize_item(item, user.id)
     }
 
 
@@ -55,7 +55,7 @@ def get_items(
 
     return {
         "count": len(items),
-        "items": [item_service.serialize_item(item) for item in items]
+        "items": [item_service.serialize_item(item, user.id) for item in items]
     }
 
 
@@ -76,7 +76,7 @@ def get_item(
 
     item = item_service.get_item(workspace_id, item_id, db)
 
-    return item_service.serialize_item(item)
+    return item_service.serialize_item(item, user.id)
 
 
 @router.put("/{item_id}")
@@ -99,7 +99,7 @@ def update_item(
 
     return {
         "message": "Item updated successfully",
-        "item": item_service.serialize_item(item)
+        "item": item_service.serialize_item(item, user.id)
     }
 
 
@@ -123,4 +123,35 @@ def delete_item(
     return {
         "message": "Item deleted successfully",
         "item_id": item_id
+    }
+
+
+# Reserving: a gifter will give this wish in person, so no one else pays towards it
+@router.post("/{item_id}/reservation")
+def reserve_item(
+    workspace_id: int,
+    item_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_db_user)
+):
+    item = reservation_service.reserve(workspace_id, item_id, user, db)
+
+    return {
+        "message": "Wish reserved",
+        "item": item_service.serialize_item(item, user.id)
+    }
+
+
+@router.delete("/{item_id}/reservation")
+def release_item(
+    workspace_id: int,
+    item_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_db_user)
+):
+    item = reservation_service.release(workspace_id, item_id, user, db)
+
+    return {
+        "message": "Reservation released",
+        "item": item_service.serialize_item(item, user.id)
     }

@@ -9,6 +9,16 @@ venv/bin/uvicorn app.main:app --reload
 venv/bin/pytest
 ```
 
+## Environments
+
+| `APP_ENV` | Settings file | Used for |
+|---|---|---|
+| `development` (default) | `.env` | Local work: local Postgres, localhost Google redirect, Cashfree TEST |
+| `production` | `.env.production` | Only when asked for, e.g. `APP_ENV=production venv/bin/uvicorn app.main:app`. Uses the live Neon database |
+
+Both files are git-ignored. The live backend on Vercel ignores them and reads its
+variables from the Vercel dashboard.
+
 ## Production
 
 Runs on Vercel (Python functions, region `sin1`) with a Neon Postgres database in

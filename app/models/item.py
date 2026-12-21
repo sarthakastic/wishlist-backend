@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Text, Numeric, ForeignKey
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, Numeric, String, Text
 
 from app.core.constants import ItemStatus
 from app.db.base import Base
@@ -26,3 +26,13 @@ class Item(Base):
         server_default=ItemStatus.PENDING,
         nullable=False
     )
+
+    # A gifter's promise to give this wish in person: while active, no one can pay
+    # towards it. Expires at reserved_until; who reserved it is never shown to others.
+    reserved_by_id = Column(
+        Integer,
+        ForeignKey("users.id", ondelete="SET NULL"),
+        index=True
+    )
+    reserved_at = Column(DateTime(timezone=True))
+    reserved_until = Column(DateTime(timezone=True))

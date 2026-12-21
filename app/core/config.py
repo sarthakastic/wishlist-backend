@@ -1,9 +1,20 @@
 import os
 from decimal import Decimal
+from pathlib import Path
 
 from dotenv import load_dotenv
 
-load_dotenv()
+# Which settings to use. Local runs default to development (.env); production
+# values (.env.production) are only loaded when asked for explicitly:
+#   APP_ENV=production uvicorn app.main:app
+# On Vercel there is no env file: variables come from the project dashboard.
+APP_ENV = os.getenv("APP_ENV", "development").strip().lower()
+if APP_ENV not in ("development", "production"):
+    raise RuntimeError("APP_ENV must be 'development' or 'production'")
+ENV_FILE = Path(__file__).resolve().parents[2] / (
+    ".env.production" if APP_ENV == "production" else ".env"
+)
+load_dotenv(ENV_FILE)
 
 
 def _required(name: str) -> str:
@@ -45,6 +56,7 @@ class Settings:
     COOKIE_SECURE: bool = os.getenv("COOKIE_SECURE", "false").lower() == "true"
 
     # TEST (sandbox) or PROD: picks the Cashfree base URL and key pair
+    APP_ENV: str = APP_ENV
     CASHFREE_ENV: str = os.getenv("CASHFREE_ENV", "TEST").upper()
     CASHFREE_TIMEOUT_SECONDS: float = float(os.getenv("CASHFREE_TIMEOUT_SECONDS", "15"))
 
@@ -72,6 +84,10 @@ class Settings:
     )
     # Safety ceiling for a single contribution
     CONTRIBUTION_MAX_AMOUNT: Decimal = Decimal(os.getenv("CONTRIBUTION_MAX_AMOUNT", "100000"))
+    # Reserving a wish to gift it in person: how long it lasts, and how many wishes one
+    # gifter can hold on a single wishlist
+    RESERVATION_DAYS: int = int(os.getenv("RESERVATION_DAYS", "30"))
+    RESERVATION_MAX_PER_WISHLIST: int = int(os.getenv("RESERVATION_MAX_PER_WISHLIST", "3"))
     # How long a contributor has to finish paying before the order expires
     CONTRIBUTION_ORDER_TTL_MINUTES: int = int(os.getenv("CONTRIBUTION_ORDER_TTL_MINUTES", "30"))
 

@@ -30,7 +30,7 @@ from app.integrations.payment_gateway import (
 )
 from app.models import Contribution, Item, User
 from app.schemas import ContributionCreate
-from app.services import receiving_account_service, workspace_service
+from app.services import item_service, receiving_account_service, workspace_service
 from app.services.provider_errors import gateway_http_exception
 
 logger = logging.getLogger(__name__)
@@ -189,7 +189,8 @@ def workspace_contributions(
                 "target": item.amount,
                 "raised": funding[item.id]["raised"],
                 "remaining": _remaining(item, funding[item.id]),
-                "contribution_count": funding[item.id]["count"]
+                "contribution_count": funding[item.id]["count"],
+                "reserved": item_service.reservation_active(item)
             }
             for item in items
         ],
@@ -218,6 +219,11 @@ def create_contribution(
         raise HTTPException(status_code=400, detail="You can't contribute to your own wish")
     if item.status != ItemStatus.PENDING:
         raise HTTPException(status_code=409, detail="This wish is already fulfilled")
+    if item_service.reservation_active(item):
+        raise HTTPException(
+            status_code=409,
+            detail="Someone is gifting this wish in person, so it can't take contributions"
+        )
     if data.amount > settings.CONTRIBUTION_MAX_AMOUNT:
         raise HTTPException(
             status_code=422,
