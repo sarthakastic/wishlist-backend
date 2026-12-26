@@ -25,7 +25,9 @@ def build_cashfree_gateway() -> CashfreePaymentGateway:
         api_version=settings.CASHFREE_PG_API_VERSION,
         timeout=settings.CASHFREE_TIMEOUT_SECONDS
     )
-    return CashfreePaymentGateway(client)
+    return CashfreePaymentGateway(
+        client, vendor_schedule_id=settings.CASHFREE_VENDOR_SCHEDULE_ID
+    )
 
 
 __all__ = [

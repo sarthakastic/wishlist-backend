@@ -91,7 +91,7 @@ def cashfree_pg():
         timeout=5,
         transport=httpx.MockTransport(router.handler)
     )
-    gateway = CashfreePaymentGateway(client)
+    gateway = CashfreePaymentGateway(client, vendor_schedule_id=2)
     app.dependency_overrides[get_payment_gateway] = lambda: gateway
     yield router
     gateway.close()

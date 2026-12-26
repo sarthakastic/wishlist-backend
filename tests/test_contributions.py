@@ -124,6 +124,8 @@ def test_receiving_account_created_as_easy_split_vendor(client, cashfree_pg, mak
 
     sent = json.loads(route.calls.last.request.content)
     assert sent["verify_account"] is True
+    # T+2: next-day (1) is not enabled on the live account and gets the vendor rejected
+    assert sent["schedule_option"] == 2
     assert sent["kyc_details"] == {
         "account_type": "INDIVIDUAL", "business_type": "Miscellaneous", "pan": "ABCPV1234D"
     }

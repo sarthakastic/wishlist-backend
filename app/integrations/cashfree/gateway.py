@@ -60,8 +60,9 @@ def _str(value) -> str | None:
 class CashfreePaymentGateway:
     name = "cashfree_pg"
 
-    def __init__(self, client: CashfreeClient):
+    def __init__(self, client: CashfreeClient, *, vendor_schedule_id: int):
         self._client = client
+        self._vendor_schedule_id = vendor_schedule_id
         self.checkout_mode = "production" if client.environment == "PROD" else "sandbox"
 
     # --- Easy Split vendors -------------------------------------------------
@@ -76,8 +77,8 @@ class CashfreePaymentGateway:
             # ₹1 penny test on the bank account before the vendor turns ACTIVE
             "verify_account": True,
             "dashboard_access": False,
-            # T+1 settlement at 11:00 AM
-            "schedule_option": 1,
+            # Settlement cycle; Cashfree rejects ones not enabled on the account
+            "schedule_option": self._vendor_schedule_id,
             "kyc_details": {
                 "account_type": "INDIVIDUAL",
                 "business_type": INDIVIDUAL_BUSINESS_TYPE,

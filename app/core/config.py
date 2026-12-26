@@ -74,6 +74,10 @@ class Settings:
     CASHFREE_PG_PROD_SECRET_KEY: str | None = os.getenv("CASHFREE_PAYMENT_GATEWAY_PROD_SECRET_KEY")
     CASHFREE_PG_API_VERSION: str = os.getenv("CASHFREE_PG_API_VERSION", "2026-01-01")
 
+    # Easy Split settlement cycle for wishers. Must be enabled on the Cashfree account, or
+    # vendor creation is rejected: 1 = T+1, 2 = T+2, 11 = weekly, 12 = monthly
+    CASHFREE_VENDOR_SCHEDULE_ID: int = int(os.getenv("CASHFREE_VENDOR_SCHEDULE_ID") or "2")
+
     # Public HTTPS URL of this API. When set, each order asks Cashfree to send payment
     # webhooks to <BACKEND_PUBLIC_URL>/webhooks/cashfree/pg
     BACKEND_PUBLIC_URL: str | None = os.getenv("BACKEND_PUBLIC_URL") or None

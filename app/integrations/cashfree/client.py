@@ -4,6 +4,7 @@ One pooled httpx.Client per process. Credentials are only ever placed in request
 headers; logs contain method, path, HTTP status, Cashfree error code and request id.
 """
 import logging
+import re
 import uuid
 
 import httpx
@@ -11,6 +12,13 @@ import httpx
 from app.integrations.payment_gateway import ProviderError
 
 logger = logging.getLogger(__name__)
+
+# PAN-shaped values, emails and long digit runs (phone, account numbers)
+_SENSITIVE = re.compile(r"[A-Z]{5}[0-9]{4}[A-Z]|[\w.+-]+@[\w.-]+|\d{6,}")
+
+
+def _mask(text: str) -> str:
+    return _SENSITIVE.sub("***", text)[:300]
 
 BASE_URLS = {
     "TEST": "https://sandbox.cashfree.com/pg",
@@ -108,6 +116,13 @@ class CashfreeClient:
                 outcome_unknown=True
             )
         if response.is_error:
+            # Cashfree's own explanation (e.g. which field it rejected), so failures can
+            # be diagnosed from the logs. Masked: messages can echo submitted values.
+            logger.warning(
+                "cashfree %s %s rejected: status=%s code=%s type=%s message=%r request_id=%s",
+                method, path, response.status_code, code, body.get("type"),
+                _mask(str(body.get("message") or "")), request_id
+            )
             raise ProviderError(
                 body.get("message") or "Payment provider rejected the request",
                 http_status=response.status_code,

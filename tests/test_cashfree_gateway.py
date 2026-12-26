@@ -2,8 +2,10 @@ import httpx
 import pytest
 
 from app.api.deps import get_payment_gateway
+from app.core.config import settings
 from app.core.masking import redact
-from app.integrations.payment_gateway import ProviderError
+from app.integrations.cashfree import CashfreeClient, build_cashfree_gateway
+from app.integrations.payment_gateway import ProviderError, VendorInput
 from app.main import app
 from app.models import WebhookEvent
 from tests.conftest import sign_webhook
@@ -83,3 +85,43 @@ def test_reconcile_needs_an_admin(client, cashfree_pg, make_user):
     _, headers = make_user("someone@wisho.test")
     assert client.post("/admin/contributions/reconcile", headers=headers).status_code == 403
     assert client.post("/admin/contributions/reconcile").status_code == 401
+
+
+def test_rejections_log_cashfrees_message_masked(cashfree_pg, gateway, caplog):
+    cashfree_pg.get("/orders/o1").respond(400, json={
+        "code": "api_request_failed", "type": "invalid_request_error",
+        "message": "vendor ABCDE1234F with phone 9876543210 and a@b.in is invalid"
+    })
+
+    with caplog.at_level("WARNING"), pytest.raises(ProviderError):
+        gateway.get_order("o1")
+
+    line = caplog.text
+    assert "code=api_request_failed" in line and "type=invalid_request_error" in line
+    assert "is invalid" in line
+    for secret in ("ABCDE1234F", "9876543210", "a@b.in"):
+        assert secret not in line
+
+
+def test_vendor_schedule_comes_from_settings(monkeypatch):
+    monkeypatch.setattr(settings, "CASHFREE_ENV", "TEST")
+    monkeypatch.setattr(settings, "CASHFREE_PG_TEST_APP_ID", "test_pg_app_id")
+    monkeypatch.setattr(settings, "CASHFREE_PG_TEST_SECRET_KEY", "test_pg_secret")
+    monkeypatch.setattr(settings, "CASHFREE_VENDOR_SCHEDULE_ID", 11)
+    sent = {}
+
+    # Capture the request instead of sending it
+    def capture(self, method, path, **kwargs):
+        sent.update(kwargs["json"])
+        return {"vendor_id": "v1", "status": "IN_BANK_VALIDATION"}
+
+    monkeypatch.setattr(CashfreeClient, "request", capture)
+
+    gateway = build_cashfree_gateway()
+    gateway.create_vendor(VendorInput(
+        vendor_id="v1", name="Asha Rao", email="asha@wisho.test", phone="9876543210",
+        pan="ABCPV1234D", vpa="asha@ybl"
+    ))
+    gateway.close()
+
+    assert sent["schedule_option"] == 11
