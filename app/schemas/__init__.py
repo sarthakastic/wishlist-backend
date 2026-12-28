@@ -6,6 +6,7 @@ from app.schemas.workspace import (
 )
 from app.schemas.item import ItemCreate, ItemUpdate, ItemStatusValue
 from app.schemas.contribution import ReceivingAccountCreate, ContributionCreate
+from app.schemas.link_preview import LinkPreviewRequest, LinkPreviewResponse
 
 __all__ = [
     "WorkspaceCreate",
@@ -16,5 +17,7 @@ __all__ = [
     "ItemUpdate",
     "ItemStatusValue",
     "ReceivingAccountCreate",
-    "ContributionCreate"
+    "ContributionCreate",
+    "LinkPreviewRequest",
+    "LinkPreviewResponse"
 ]

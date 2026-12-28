@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.rate_limit import (
     contribution_create_limiter,
+    link_preview_limiter,
     receiving_account_write_limiter,
 )
 from app.core.security import decode_access_token
@@ -85,6 +86,11 @@ def limit_receiving_account_writes(user: User = Depends(get_current_db_user)) ->
 
 def limit_contribution_creates(user: User = Depends(get_current_db_user)) -> User:
     contribution_create_limiter.check(f"contribution:{user.id}")
+    return user
+
+
+def limit_link_previews(user: User = Depends(get_current_db_user)) -> User:
+    link_preview_limiter.check(f"link-preview:{user.id}")
     return user
 
 

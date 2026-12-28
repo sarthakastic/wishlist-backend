@@ -45,6 +45,7 @@ from app.api.deps import get_payment_gateway  # noqa: E402
 from app.core.config import settings  # noqa: E402
 from app.core.rate_limit import (  # noqa: E402
     contribution_create_limiter,
+    link_preview_limiter,
     receiving_account_write_limiter,
 )
 from app.core.security import create_access_token  # noqa: E402
@@ -76,6 +77,7 @@ def clean_state():
         conn.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
     receiving_account_write_limiter.reset()
     contribution_create_limiter.reset()
+    link_preview_limiter.reset()
     app.dependency_overrides.clear()
 
 

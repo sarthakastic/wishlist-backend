@@ -10,6 +10,7 @@ from app.api.routes import (
     auth,
     contributions,
     items,
+    link_preview,
     receiving_accounts,
     users,
     webhooks,
@@ -58,6 +59,7 @@ app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(workspaces.router)
 app.include_router(items.router)
+app.include_router(link_preview.router)
 app.include_router(receiving_accounts.router)
 app.include_router(contributions.router)
 app.include_router(webhooks.router)

@@ -40,3 +40,6 @@ receiving_account_write_limiter = RateLimiter(limit=5, window_seconds=600)
 
 # Starting a contribution checkout: 10 per user per 10 minutes
 contribution_create_limiter = RateLimiter(limit=10, window_seconds=600)
+
+# Reading a product link: 30 per user per 10 minutes
+link_preview_limiter = RateLimiter(limit=30, window_seconds=600)
