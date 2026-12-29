@@ -57,3 +57,34 @@ class WorkspaceMember(Base):
     role = Column(String(20), default=WorkspaceRole.EDITOR, nullable=False)
 
     joined_at = Column(DateTime, server_default=func.now())
+
+
+class WorkspaceInvitation(Base):
+    """Someone asked to join a wishlist. They get access only once they accept, when this
+    row is replaced by a WorkspaceMember. They may not have an account yet, so it's tied
+    to an email address rather than a user."""
+    __tablename__ = "workspace_invitations"
+
+    __table_args__ = (
+        UniqueConstraint(
+            "workspace_id",
+            "email",
+            name="unique_workspace_invitation"
+        ),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    workspace_id = Column(
+        Integer,
+        ForeignKey("workspaces.id", ondelete="CASCADE"),
+        nullable=False
+    )
+
+    # Always lowercase, like users.email
+    email = Column(String(255), nullable=False, index=True)
+    role = Column(String(20), nullable=False)
+
+    sent_at = Column(DateTime(timezone=True), nullable=False)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    declined_at = Column(DateTime(timezone=True))

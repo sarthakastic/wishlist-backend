@@ -50,6 +50,11 @@ class Settings:
     # Browser frontend: allowed CORS origin and where login redirects to
     FRONTEND_URL: str = os.getenv("FRONTEND_URL", "http://localhost:3000")
 
+    # Gmail account that sends Wisho's emails, with a Google app password (not the
+    # account's own password; Google shows it with spaces). Unset: no emails are sent
+    GMAIL_ADDRESS: str = os.getenv("GMAIL_ADDRESS", "").strip()
+    GMAIL_APP_PASSWORD: str = "".join(os.getenv("GMAIL_APP_PASSWORD", "").split())
+
     # HttpOnly cookie that carries the JWT for browser clients
     AUTH_COOKIE_NAME: str = "wisho_access_token"
     # Set COOKIE_SECURE=true when served over HTTPS

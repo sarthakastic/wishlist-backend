@@ -9,6 +9,7 @@ from app.api.deps import close_payment_gateway
 from app.api.routes import (
     auth,
     contributions,
+    invitations,
     items,
     link_preview,
     receiving_accounts,
@@ -58,6 +59,7 @@ def home():
 app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(workspaces.router)
+app.include_router(invitations.router)
 app.include_router(items.router)
 app.include_router(link_preview.router)
 app.include_router(receiving_accounts.router)

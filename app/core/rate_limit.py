@@ -30,6 +30,12 @@ class RateLimiter:
                 )
             hits.append(now)
 
+    def undo(self, key: str) -> None:
+        """Gives back the latest hit, when what it counted didn't happen."""
+        with self._lock:
+            if self._hits[key]:
+                self._hits[key].pop()
+
     def reset(self) -> None:
         with self._lock:
             self._hits.clear()
@@ -43,3 +49,9 @@ contribution_create_limiter = RateLimiter(limit=10, window_seconds=600)
 
 # Reading a product link: 30 per user per 10 minutes
 link_preview_limiter = RateLimiter(limit=30, window_seconds=600)
+
+# Invitation emails: 20 a day per person inviting, one a day to the same address,
+# and 50 a day in total (Gmail limits how much an account can send)
+invitation_email_limiter = RateLimiter(limit=20, window_seconds=86400)
+invitation_email_repeat_limiter = RateLimiter(limit=1, window_seconds=86400)
+invitation_email_site_limiter = RateLimiter(limit=50, window_seconds=86400)

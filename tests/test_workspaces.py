@@ -3,7 +3,7 @@ def test_list_includes_your_role(client, make_user):
     _, editor = make_user("ravi@example.com", "Ravi")
     _, viewer = make_user("meera@example.com", "Meera")
 
-    # People invited at creation become editors
+    # People invited at creation become editors once they accept
     res = client.post("/workspaces", headers=owner, json={
         "name": "Shared", "visibility": "private", "contributor_emails": ["ravi@example.com"],
     })
@@ -12,6 +12,9 @@ def test_list_includes_your_role(client, make_user):
     added = client.post(f"/workspaces/{shared}/contributors", headers=owner,
                         json={"email": "meera@example.com", "role": "viewer"})
     assert added.status_code in (200, 201), added.text
+    for headers in (editor, viewer):
+        [invitation] = client.get("/invitations", headers=headers).json()["invitations"]
+        assert client.post(f"/invitations/{invitation['id']}/accept", headers=headers).status_code == 200
 
     public = client.post("/workspaces", headers=viewer,
                          json={"name": "Open", "visibility": "public"}).json()["workspace"]["id"]

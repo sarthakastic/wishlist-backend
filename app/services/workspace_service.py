@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.core.constants import WorkspaceRole, WorkspaceVisibility
 from app.models import User, Workspace, WorkspaceMember
 from app.schemas import WorkspaceCreate
+from app.services import invitation_service
 
 
 def get_workspace_membership(
@@ -82,45 +83,10 @@ def create_workspace(
             )
         )
 
-        # Find contributors
-        emails = list(set(
-            str(email).lower()
-            for email in workspace_data.contributor_emails
-        ))
-
-        contributors = db.query(User).filter(
-            User.email.in_(emails)
-        ).all() if emails else []
-
-        contributor_map = {
-            contributor.email.lower(): contributor
-            for contributor in contributors
-        }
-
-        missing_emails = [
-            email for email in emails
-            if email not in contributor_map
-        ]
-
-        if missing_emails:
-            raise HTTPException(
-                status_code=404,
-                detail=f"Users not found: {missing_emails}"
-            )
-
-        for email in emails:
-            contributor = contributor_map[email]
-
-            if contributor.id == owner.id:
-                continue
-
-            db.add(
-                WorkspaceMember(
-                    workspace_id=workspace.id,
-                    user_id=contributor.id,
-                    role=WorkspaceRole.EDITOR
-                )
-            )
+        # Everyone else is invited, and joins by accepting
+        emails = {str(email).lower() for email in workspace_data.contributor_emails}
+        for email in sorted(emails - {owner.email.lower()}):
+            invitation_service.invite(workspace.id, email, WorkspaceRole.EDITOR, db)
 
         db.commit()
         db.refresh(workspace)

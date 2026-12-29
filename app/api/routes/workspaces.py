@@ -4,9 +4,9 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_db_user
 from app.core.constants import WorkspaceRole
 from app.db.session import get_db
-from app.models import User, WorkspaceMember
+from app.models import User
 from app.schemas import WorkspaceCreate, WorkspaceUpdate, ContributorAdd
-from app.services import workspace_service
+from app.services import invitation_email_service, invitation_service, workspace_service
 
 router = APIRouter(prefix="/workspaces", tags=["workspaces"])
 
@@ -18,9 +18,16 @@ def create_workspace(
     user: User = Depends(get_current_db_user)
 ):
     workspace = workspace_service.create_workspace(workspace_data, user, db)
+    invitations = invitation_service.list_for_workspace(workspace.id, db)
+    emails = invitation_email_service.send_invitations(workspace, user, invitations)
 
     return {
         "message": "Workspace created successfully",
+        # People who are invited but couldn't be told by email
+        "emails_failed": [
+            invitation.email
+            for invitation, status in zip(invitations, emails) if status == "failed"
+        ],
         "workspace": {
             "id": workspace.id,
             "name": workspace.name,
@@ -157,8 +164,10 @@ def delete_workspace(
     }
 
 
+# Invites someone; they join once they accept (see routes/invitations.py). Inviting an
+# address again renews its invitation.
 @router.post("/{workspace_id}/contributors")
-def add_contributor(
+def invite_contributor(
     workspace_id: int,
     contributor_data: ContributorAdd,
     db: Session = Depends(get_db),
@@ -171,45 +180,55 @@ def add_contributor(
         allowed_roles=[WorkspaceRole.OWNER]
     )
 
-    contributor = db.query(User).filter(
-        User.email == str(contributor_data.email).lower()
-    ).first()
-
-    if not contributor:
-        raise HTTPException(
-            status_code=404,
-            detail="Contributor not found"
-        )
-
-    existing = workspace_service.get_workspace_membership(
-        workspace_id,
-        contributor.id,
-        db
+    invitation = invitation_service.invite(
+        workspace_id, str(contributor_data.email), contributor_data.role, db
     )
-
-    if existing:
-        raise HTTPException(
-            status_code=409,
-            detail="User is already a workspace member"
-        )
-
-    membership = WorkspaceMember(
-        workspace_id=workspace.id,
-        user_id=contributor.id,
-        role=contributor_data.role
-    )
-
-    db.add(membership)
     db.commit()
+    [email_status] = invitation_email_service.send_invitations(workspace, user, [invitation])
 
     return {
-        "message": "Contributor added successfully",
-        "contributor": {
-            "user_id": contributor.id,
-            "email": contributor.email,
-            "role": contributor_data.role
-        }
+        "message": "Invitation created",
+        "email_status": email_status,
+        "invitation": invitation_service.serialize(invitation)
     }
+
+
+@router.get("/{workspace_id}/invitations")
+def get_invitations(
+    workspace_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_db_user)
+):
+    workspace_service.check_workspace_permission(
+        workspace_id,
+        user,
+        db,
+        allowed_roles=[WorkspaceRole.OWNER]
+    )
+    invitations = invitation_service.list_for_workspace(workspace_id, db)
+
+    return {
+        "count": len(invitations),
+        "invitations": [invitation_service.serialize(i) for i in invitations]
+    }
+
+
+@router.delete("/{workspace_id}/invitations/{invitation_id}")
+def cancel_invitation(
+    workspace_id: int,
+    invitation_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_db_user)
+):
+    workspace_service.check_workspace_permission(
+        workspace_id,
+        user,
+        db,
+        allowed_roles=[WorkspaceRole.OWNER]
+    )
+    invitation_service.cancel(workspace_id, invitation_id, db)
+
+    return {"message": "Invitation cancelled"}
 
 
 @router.delete("/{workspace_id}/contributors/{user_id}")

@@ -16,6 +16,9 @@ os.environ["CASHFREE_ENV"] = "TEST"
 os.environ["CASHFREE_PAYMENT_GATEWAY_TEST_APP_ID"] = "test_pg_app_id"
 os.environ["CASHFREE_PAYMENT_GATEWAY_TEST_SECRET_KEY"] = "test_pg_secret"
 os.environ["BACKEND_PUBLIC_URL"] = ""
+# No test sends real email
+os.environ["GMAIL_ADDRESS"] = ""
+os.environ["GMAIL_APP_PASSWORD"] = ""
 
 from dotenv import load_dotenv  # noqa: E402
 from sqlalchemy.engine import make_url  # noqa: E402
@@ -44,6 +47,9 @@ from sqlalchemy import text  # noqa: E402
 from app.api.deps import get_payment_gateway  # noqa: E402
 from app.core.config import settings  # noqa: E402
 from app.core.rate_limit import (  # noqa: E402
+    invitation_email_limiter,
+    invitation_email_repeat_limiter,
+    invitation_email_site_limiter,
     contribution_create_limiter,
     link_preview_limiter,
     receiving_account_write_limiter,
@@ -78,6 +84,9 @@ def clean_state():
     receiving_account_write_limiter.reset()
     contribution_create_limiter.reset()
     link_preview_limiter.reset()
+    invitation_email_limiter.reset()
+    invitation_email_repeat_limiter.reset()
+    invitation_email_site_limiter.reset()
     app.dependency_overrides.clear()
 
 

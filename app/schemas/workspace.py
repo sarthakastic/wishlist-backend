@@ -10,7 +10,7 @@ class WorkspaceCreate(BaseModel):
     name: str = Field(min_length=2, max_length=255)
     visibility: Literal["public", "private"] = "private"
     icon: WishlistIcon | None = None
-    contributor_emails: list[EmailStr] = Field(default_factory=list)
+    contributor_emails: list[EmailStr] = Field(default_factory=list, max_length=20)
 
 
 class WorkspaceUpdate(BaseModel):
